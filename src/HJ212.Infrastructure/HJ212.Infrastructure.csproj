@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HJ212.Infrastructure</AssemblyName>
+    <RootNamespace>HJ212.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.3.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HJ212.Domain/HJ212.Domain.csproj" />
+    <ProjectReference Include="../HJ212.Application/HJ212.Application.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HJ212.Domain</AssemblyName>
+    <RootNamespace>HJ212.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

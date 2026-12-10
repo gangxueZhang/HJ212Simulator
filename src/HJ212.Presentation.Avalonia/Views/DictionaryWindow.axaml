@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="HJ212.Presentation.Avalonia.Views.DictionaryWindow"
+        Title="{Binding WindowTitle}"
+        Width="1280" Height="800" MinWidth="980" MinHeight="560"
+        Background="{DynamicResource CanvasBrush}">
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Border Grid.Row="0" Classes="banner" Margin="10,8,10,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="编解码字典" FontSize="15" Foreground="{DynamicResource BannerInkBrush}"
+                     FontWeight="Bold" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding HeaderText}" FontSize="12"
+                     Foreground="{DynamicResource InkSecondaryBrush}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Button Grid.Column="1" Content="关闭" Click="OnCloseClick" Classes="ghost" Margin="0,0,4,0"/>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Classes="card" Margin="10,8,10,0" Padding="10,8">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowDefinitions="Auto,Auto">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="协议版本" Classes="label"
+                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <ComboBox Grid.Row="0" Grid.Column="1" Width="180" ItemsSource="{Binding VersionOptions}"
+                  SelectedIndex="{Binding VersionIndex}"/>
+        <TextBlock Grid.Row="0" Grid.Column="2" Text="字典类别" Classes="label"
+                   VerticalAlignment="Center" Margin="14,0,6,0"/>
+        <ComboBox Grid.Row="0" Grid.Column="3" Width="210" ItemsSource="{Binding DictionaryKinds}"
+                  SelectedIndex="{Binding KindIndex}"/>
+        <TextBox Grid.Row="0" Grid.Column="5" Width="220" Margin="10,0,0,0"
+                 Watermark="搜索编码/名称/说明" Text="{Binding Search}"/>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="系统 ST" Classes="label"
+                   VerticalAlignment="Center" Margin="0,10,6,0"/>
+        <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Width="280"
+                  HorizontalAlignment="Left" Margin="0,10,0,0"
+                  ItemsSource="{Binding StOptions}" SelectedIndex="{Binding StIndex}"
+                  IsEnabled="{Binding ShowStSelector}"/>
+        <TextBlock Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2" Text="{Binding SourceText}"
+                   Classes="hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                   Margin="14,10,0,0"/>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="2" Classes="card" Margin="10,8,10,10">
+      <Grid RowDefinitions="*,Auto">
+        <DataGrid Grid.Row="0" ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
+                  MinHeight="0" GridLinesVisibility="All" HeadersVisibility="Column"
+                  CanUserResizeColumns="True" IsReadOnly="True">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="88"/>
+            <DataGridTextColumn Header="编码" Binding="{Binding Code}" Width="150"/>
+            <DataGridTextColumn Header="中文名称 / 描述" Binding="{Binding Name}" Width="*" MinWidth="220"/>
+            <DataGridTextColumn Header="原编码 / 字符集" Binding="{Binding OriginalCode}" Width="120"/>
+            <DataGridTextColumn Header="缺省计量单位" Binding="{Binding Unit}" Width="150"/>
+            <DataGridTextColumn Header="数据类型 / 宽度" Binding="{Binding DataType}" Width="110"/>
+            <DataGridTextColumn Header="分类 / 命令类型" Binding="{Binding Category}" Width="120"/>
+            <DataGridTextColumn Header="说明 / 备注" Binding="{Binding Extra}" Width="*" MinWidth="180"/>
+          </DataGrid.Columns>
+        </DataGrid>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+          <TextBlock Text="{Binding CurrentStDisplay}" Classes="hint"/>
+          <TextBlock Text="共 " Classes="hint"/>
+          <TextBlock Text="{Binding Rows.Count}" Classes="hint"/>
+          <TextBlock Text=" 条 · 版本切换仅用于查阅，不修改报文构造及网络会话" Classes="hint"/>
+          <TextBlock Text="✓ 表示已写入当前 CP" Classes="hint"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

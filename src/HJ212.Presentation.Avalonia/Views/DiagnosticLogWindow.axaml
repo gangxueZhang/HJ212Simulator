@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="HJ212.Presentation.Avalonia.Views.DiagnosticLogWindow"
+        Title="诊断日志（程序运行状态）"
+        Width="1000" Height="640"
+        MinWidth="640" MinHeight="400"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="14">
+    <TextBlock Grid.Row="0" Classes="h1" Text="诊断日志"/>
+    <TextBlock Grid.Row="1" Classes="hint" Margin="0,4,0,8"
+               Text="记录启动/关闭、连接状态、重连、报文失败原因、后台异常与用户操作。完整历史按日保存在 logs/hj212-diagnostic-yyyyMMdd.log"/>
+
+    <!-- 级别图例：用颜色快速区分严重程度，避免大段日志里找不到重点 -->
+    <Border Grid.Row="2" Background="{DynamicResource SuccessSoftBrush}" BorderBrush="{DynamicResource SuccessBorderBrush}" BorderThickness="1"
+            CornerRadius="4" Padding="8,5" Margin="0,0,0,8">
+      <TextBlock FontSize="11" Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap">
+        <Run Text="颜色说明："/>
+        <Run Text="错误 / 异常" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold"/>
+        <Run Text="　"/>
+        <Run Text="警告" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold"/>
+        <Run Text="　"/>
+        <Run Text="信息" Foreground="{DynamicResource BrandBrush}" FontWeight="SemiBold"/>
+        <Run Text="　"/>
+        <Run Text="调试" Foreground="{DynamicResource InkMutedBrush}" FontWeight="SemiBold"/>
+        <Run Text="　|　时间戳与模块为灰蓝色，正文为深色，便于长时间阅读。"/>
+      </TextBlock>
+    </Border>
+
+    <Border Grid.Row="3" Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource LineStrongBrush}" BorderThickness="1" CornerRadius="6">
+      <ScrollViewer x:Name="LogScrollViewer"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto"
+                    Background="Transparent">
+        <TextBlock x:Name="LogTextBlock"
+                   Margin="10"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Top"
+                   FontFamily="Consolas"
+                   FontSize="12"
+                   Foreground="{DynamicResource InkBrush}"
+                   TextWrapping="NoWrap"/>
+      </ScrollViewer>
+    </Border>
+
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0" Spacing="8">
+      <CheckBox x:Name="AutoRefreshCheck" Content="自动刷新" IsChecked="True" VerticalAlignment="Center"/>
+      <Button Classes="ghost" Content="刷新" Click="OnRefreshClick"/>
+      <Button Classes="ghost" Content="打开日志目录" Click="OnOpenDirectoryClick"/>
+      <Button Classes="ghost" Content="复制全部" Click="OnCopyClick"/>
+      <Button Classes="primary" Content="关闭" Click="OnCloseClick"/>
+    </StackPanel>
+  </Grid>
+</Window>

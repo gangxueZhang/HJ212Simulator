@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>HJ212.Presentation.Avalonia</AssemblyName>
+    <RootNamespace>HJ212.Presentation.Avalonia</RootNamespace>
+    <UseAvalonia>true</UseAvalonia>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.1" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.2.1" />
+    <PackageReference Include="Avalonia.Diagnostics" Version="11.2.1" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HJ212.Application/HJ212.Application.csproj" />
+    <ProjectReference Include="../HJ212.Infrastructure/HJ212.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

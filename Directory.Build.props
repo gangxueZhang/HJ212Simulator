@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12</LangVersion>
+    <Authors>HJ212 Simulator</Authors>
+    <Product>HJ 212 现场机模拟器</Product>
+  </PropertyGroup>
+</Project>

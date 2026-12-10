@@ -1,0 +1,471 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HJ212.Presentation.Avalonia.App"
+             RequestedThemeVariant="Default">
+  <!--
+    设计令牌 (Design Tokens) · 双主题
+    集中定义颜色 / 字号 / 字重 / 行距 / 圆角 / 间距，保证全应用视觉一致。
+    UI Designer note:
+      1. 颜色只在 ThemeDictionaries 的 Light / Dark / Default 三份里维护；
+         Default 与 Light 同值，作为未指定主题时的兜底。
+      2. 颜色一律通过 {DynamicResource 语义键} 引用，主题切换时自动重绘；
+         非颜色令牌（字号/行距/圆角/间距）放在外层，静态引用即可。
+      3. 业务 XAML 只引用语义 class 与语义键，不写死具体色值。
+      4. 主题默认为跟随系统（RequestedThemeVariant=Default）；
+         顶部横幅的“外观”下拉可切换跟随系统 / 浅色 / 深色，选择结果保存在 settings.json。
+  -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+
+        <!-- ===================== 浅色主题 ===================== -->
+        <ResourceDictionary x:Key="Light">
+          <!-- 表面层级：页面底 → 卡片 → 凹陷/表头 → 悬浮 -->
+          <SolidColorBrush x:Key="CanvasBrush" Color="#F4F7FB"/>
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#FBFCFE"/>
+          <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#F1F5FA"/>
+          <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#E8EEF6"/>
+
+          <!-- 线条层级：装饰 → 强调 → 控件边界（≥3:1） -->
+          <SolidColorBrush x:Key="LineBrush" Color="#DEE6F0"/>
+          <SolidColorBrush x:Key="LineStrongBrush" Color="#C4D1E2"/>
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#778FAD"/>
+
+          <!-- 文字层级：主文 → 次文 → 辅助/占位 -->
+          <SolidColorBrush x:Key="InkBrush" Color="#14263E"/>
+          <SolidColorBrush x:Key="InkSecondaryBrush" Color="#425A78"/>
+          <SolidColorBrush x:Key="InkMutedBrush" Color="#566B87"/>
+
+          <!-- 主色（青蓝仪器风）：主操作、选中态、字段强调值 -->
+          <SolidColorBrush x:Key="BrandBrush" Color="#0B6E93"/>
+          <SolidColorBrush x:Key="BrandHoverBrush" Color="#075A79"/>
+          <SolidColorBrush x:Key="BrandSoftBrush" Color="#E6F4F9"/>
+          <SolidColorBrush x:Key="BrandBorderBrush" Color="#B9DEEA"/>
+          <SolidColorBrush x:Key="OnBrandBrush" Color="#FFFFFF"/>
+
+          <!-- 成功/连接态 -->
+          <SolidColorBrush x:Key="SuccessBrush" Color="#0E7A55"/>
+          <SolidColorBrush x:Key="SuccessHoverBrush" Color="#0A5E43"/>
+          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#E4F4EC"/>
+          <SolidColorBrush x:Key="SuccessBorderBrush" Color="#BFE5D3"/>
+          <SolidColorBrush x:Key="OnSuccessBrush" Color="#FFFFFF"/>
+
+          <!-- 警告/提示态 -->
+          <SolidColorBrush x:Key="WarningBrush" Color="#96590A"/>
+          <SolidColorBrush x:Key="WarningSoftBrush" Color="#FCF0DC"/>
+          <SolidColorBrush x:Key="WarningBorderBrush" Color="#EEDAB4"/>
+
+          <!-- 危险/错误态 -->
+          <SolidColorBrush x:Key="DangerBrush" Color="#BE2C45"/>
+          <SolidColorBrush x:Key="DangerHoverBrush" Color="#A02137"/>
+          <SolidColorBrush x:Key="DangerSoftBrush" Color="#FCEAEE"/>
+          <SolidColorBrush x:Key="DangerBorderBrush" Color="#F2C4CC"/>
+
+          <!-- 信息态 -->
+          <SolidColorBrush x:Key="InfoBrush" Color="#2A5FCB"/>
+          <SolidColorBrush x:Key="InfoSoftBrush" Color="#E8EFFC"/>
+          <SolidColorBrush x:Key="InfoBorderBrush" Color="#C6D6F8"/>
+
+          <!-- 顶部横幅：主色浅底 + 主色描边 + 主色文字 -->
+          <SolidColorBrush x:Key="BannerBrush" Color="#E6F4F9"/>
+          <SolidColorBrush x:Key="BannerBorderBrush" Color="#B9DEEA"/>
+          <SolidColorBrush x:Key="BannerInkBrush" Color="#0B6E93"/>
+
+          <!-- 日志专用：帧正文与方向标识（与主色区分，避免与状态色混淆） -->
+          <SolidColorBrush x:Key="FrameInkBrush" Color="#9A3412"/>
+          <SolidColorBrush x:Key="DirectionBrush" Color="#B45309"/>
+        </ResourceDictionary>
+
+        <!-- ===================== 深色主题 ===================== -->
+        <ResourceDictionary x:Key="Dark">
+          <!-- 表面层级：深色靠更亮的表面拉开层级，不做简单反色 -->
+          <SolidColorBrush x:Key="CanvasBrush" Color="#060A12"/>
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#0D1626"/>
+          <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#111D31"/>
+          <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#17263E"/>
+
+          <SolidColorBrush x:Key="LineBrush" Color="#1D2B43"/>
+          <SolidColorBrush x:Key="LineStrongBrush" Color="#2A3E5D"/>
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#2A3E5D"/>
+
+          <SolidColorBrush x:Key="InkBrush" Color="#E5EEFF"/>
+          <SolidColorBrush x:Key="InkSecondaryBrush" Color="#93A8C8"/>
+          <SolidColorBrush x:Key="InkMutedBrush" Color="#7F97BC"/>
+
+          <SolidColorBrush x:Key="BrandBrush" Color="#22D3EE"/>
+          <SolidColorBrush x:Key="BrandHoverBrush" Color="#67E8F9"/>
+          <SolidColorBrush x:Key="BrandSoftBrush" Color="#0B2330"/>
+          <SolidColorBrush x:Key="BrandBorderBrush" Color="#1E4A5C"/>
+          <SolidColorBrush x:Key="OnBrandBrush" Color="#04131C"/>
+
+          <SolidColorBrush x:Key="SuccessBrush" Color="#2FE3A0"/>
+          <SolidColorBrush x:Key="SuccessHoverBrush" Color="#6FF0C0"/>
+          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#0C2A22"/>
+          <SolidColorBrush x:Key="SuccessBorderBrush" Color="#1C4A3A"/>
+          <SolidColorBrush x:Key="OnSuccessBrush" Color="#04131C"/>
+
+          <SolidColorBrush x:Key="WarningBrush" Color="#FFB45C"/>
+          <SolidColorBrush x:Key="WarningSoftBrush" Color="#2B2114"/>
+          <SolidColorBrush x:Key="WarningBorderBrush" Color="#4A3A22"/>
+
+          <SolidColorBrush x:Key="DangerBrush" Color="#FF6180"/>
+          <SolidColorBrush x:Key="DangerHoverBrush" Color="#FF8A9E"/>
+          <SolidColorBrush x:Key="DangerSoftBrush" Color="#2E141C"/>
+          <SolidColorBrush x:Key="DangerBorderBrush" Color="#4E2430"/>
+
+          <SolidColorBrush x:Key="InfoBrush" Color="#8CB6FF"/>
+          <SolidColorBrush x:Key="InfoSoftBrush" Color="#131F3A"/>
+          <SolidColorBrush x:Key="InfoBorderBrush" Color="#2A3D63"/>
+
+          <SolidColorBrush x:Key="BannerBrush" Color="#0B2330"/>
+          <SolidColorBrush x:Key="BannerBorderBrush" Color="#1E4A5C"/>
+          <SolidColorBrush x:Key="BannerInkBrush" Color="#22D3EE"/>
+
+          <SolidColorBrush x:Key="FrameInkBrush" Color="#FFCE96"/>
+          <SolidColorBrush x:Key="DirectionBrush" Color="#FFB45C"/>
+        </ResourceDictionary>
+
+        <!-- ===================== 兜底（未指定主题时） ===================== -->
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="CanvasBrush" Color="#F4F7FB"/>
+          <SolidColorBrush x:Key="SurfaceBrush" Color="#FBFCFE"/>
+          <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#F1F5FA"/>
+          <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#E8EEF6"/>
+          <SolidColorBrush x:Key="LineBrush" Color="#DEE6F0"/>
+          <SolidColorBrush x:Key="LineStrongBrush" Color="#C4D1E2"/>
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#778FAD"/>
+          <SolidColorBrush x:Key="InkBrush" Color="#14263E"/>
+          <SolidColorBrush x:Key="InkSecondaryBrush" Color="#425A78"/>
+          <SolidColorBrush x:Key="InkMutedBrush" Color="#566B87"/>
+          <SolidColorBrush x:Key="BrandBrush" Color="#0B6E93"/>
+          <SolidColorBrush x:Key="BrandHoverBrush" Color="#075A79"/>
+          <SolidColorBrush x:Key="BrandSoftBrush" Color="#E6F4F9"/>
+          <SolidColorBrush x:Key="BrandBorderBrush" Color="#B9DEEA"/>
+          <SolidColorBrush x:Key="OnBrandBrush" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="SuccessBrush" Color="#0E7A55"/>
+          <SolidColorBrush x:Key="SuccessHoverBrush" Color="#0A5E43"/>
+          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#E4F4EC"/>
+          <SolidColorBrush x:Key="SuccessBorderBrush" Color="#BFE5D3"/>
+          <SolidColorBrush x:Key="OnSuccessBrush" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="WarningBrush" Color="#96590A"/>
+          <SolidColorBrush x:Key="WarningSoftBrush" Color="#FCF0DC"/>
+          <SolidColorBrush x:Key="WarningBorderBrush" Color="#EEDAB4"/>
+          <SolidColorBrush x:Key="DangerBrush" Color="#BE2C45"/>
+          <SolidColorBrush x:Key="DangerHoverBrush" Color="#A02137"/>
+          <SolidColorBrush x:Key="DangerSoftBrush" Color="#FCEAEE"/>
+          <SolidColorBrush x:Key="DangerBorderBrush" Color="#F2C4CC"/>
+          <SolidColorBrush x:Key="InfoBrush" Color="#2A5FCB"/>
+          <SolidColorBrush x:Key="InfoSoftBrush" Color="#E8EFFC"/>
+          <SolidColorBrush x:Key="InfoBorderBrush" Color="#C6D6F8"/>
+          <SolidColorBrush x:Key="BannerBrush" Color="#E6F4F9"/>
+          <SolidColorBrush x:Key="BannerBorderBrush" Color="#B9DEEA"/>
+          <SolidColorBrush x:Key="BannerInkBrush" Color="#0B6E93"/>
+          <SolidColorBrush x:Key="FrameInkBrush" Color="#9A3412"/>
+          <SolidColorBrush x:Key="DirectionBrush" Color="#B45309"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <!-- 字号令牌：四级层级（沿用现有 11/12/13/16，避免撑破 88px 固定标签列） -->
+      <x:Double x:Key="FontTitle">16</x:Double>
+      <x:Double x:Key="FontCard">13</x:Double>
+      <x:Double x:Key="FontBody">12</x:Double>
+      <x:Double x:Key="FontHint">11</x:Double>
+
+      <!-- 行距令牌：正文 1.6 倍、提示 1.55 倍，统一长文本呼吸感 -->
+      <x:Double x:Key="LineHeightBody">19</x:Double>
+      <x:Double x:Key="LineHeightHint">17</x:Double>
+
+      <!-- 圆角令牌：卡片 10 / 控件 6 / 徽标 4 -->
+      <CornerRadius x:Key="RadiusCard">10</CornerRadius>
+      <CornerRadius x:Key="RadiusControl">6</CornerRadius>
+      <CornerRadius x:Key="RadiusPill">4</CornerRadius>
+
+      <!-- 间距令牌：4px 基准（8 / 10 / 12） -->
+      <Thickness x:Key="PadCard">12,12</Thickness>
+      <Thickness x:Key="PadButton">12,7</Thickness>
+      <Thickness x:Key="PadButtonCompact">8,5</Thickness>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+    <!-- ===== 容器 ===== -->
+    <!-- 卡片：表面色 + 强调描边 + 10px 圆角，形成清晰层级 -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
+      <Setter Property="Padding" Value="{StaticResource PadCard}"/>
+    </Style>
+    <!-- 分组：凹陷表面 + 弱描边，用于字段集内的小分组 -->
+    <Style Selector="Border.group">
+      <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="10,8"/>
+    </Style>
+    <!-- 提示条：成功色浅底 + 成功色描边 -->
+    <Style Selector="Border.tip">
+      <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="10,8"/>
+    </Style>
+
+    <!-- 顶部横幅：主色浅底 + 主色描边 + 主色标题 -->
+    <Style Selector="Border.banner">
+      <Setter Property="Background" Value="{DynamicResource BannerBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BannerBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="12,10"/>
+    </Style>
+
+    <!-- ===== 文本层级 ===== -->
+    <!-- 字重体系：标题/图例 SemiBold，正文与提示 Normal，控件文字 Medium -->
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="{StaticResource FontTitle}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+      <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}"/>
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="{StaticResource FontCard}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+      <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+    <!-- 字段集式卡片标题：压在卡片上边框线上，像截图里的 legend -->
+    <Style Selector="TextBlock.legend">
+      <Setter Property="FontSize" Value="{StaticResource FontCard}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Padding" Value="4,0"/>
+      <Setter Property="Margin" Value="-4,-22,0,0"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="ZIndex" Value="2"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="FontSize" Value="{StaticResource FontHint}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}"/>
+      <Setter Property="LineHeight" Value="{StaticResource LineHeightHint}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <!-- ===== 按钮：四级语义层级 ===== -->
+    <!-- 主操作：主色实心 + 主色反白文字 -->
+    <Style Selector="Button.primary, Button.success, Button.teal">
+      <Setter Property="Background" Value="{DynamicResource BrandBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnBrandBrush}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="{StaticResource PadButton}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter, Button.success:pointerover /template/ ContentPresenter, Button.teal:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BrandHoverBrush}"/>
+    </Style>
+    <!-- 键盘聚焦反馈：用 border 着色替代 BoxShadow（Avalonia Button 无此属性） -->
+    <Style Selector="Button:focus /template/ Border">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrandBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
+
+    <!-- 绿色主操作：网络启动，禁用态由 Fluent 主题自动灰显 -->
+    <Style Selector="Button.green">
+      <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnSuccessBrush}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="{StaticResource PadButton}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.green:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SuccessHoverBrush}"/>
+    </Style>
+
+    <!-- 次要操作：表面底 + 控件边界描边（≥3:1），中等等宽 -->
+    <Style Selector="Button.secondary, Button.purple, Button.tool">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="{StaticResource PadButton}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.secondary:pointerover /template/ ContentPresenter, Button.purple:pointerover /template/ ContentPresenter, Button.tool:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BrandBrush}"/>
+    </Style>
+
+    <!-- 危险操作：表面底 + 危险色描边与文字，破坏性但不过度抢眼 -->
+    <Style Selector="Button.danger">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="{StaticResource PadButtonCompact}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+    </Style>
+
+    <!-- 幽灵按钮：工具栏高频轻量操作 -->
+    <Style Selector="Button.ghost">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="{StaticResource PadButtonCompact}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}"/>
+    </Style>
+
+    <!-- 幽灵下拉按钮：与 Button.ghost 同层级，用于横幅上的主题切换 -->
+    <Style Selector="DropDownButton.ghost">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="{StaticResource PadButtonCompact}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="DropDownButton.ghost:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}"/>
+    </Style>
+
+    <!-- ===== 页签 ===== -->
+    <Style Selector="TabControl">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}"/>
+    </Style>
+    <Style Selector="TabItem:selected">
+      <Setter Property="Foreground" Value="{DynamicResource BrandBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- ===== 折叠面板（高级选项分组） ===== -->
+    <Style Selector="Expander">
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+    <!-- 头按钮铺满整行：文字靠左、展开箭头自动落到最右端 -->
+    <Style Selector="Expander /template/ ToggleButton">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource BrandBrush}"/>
+      <Setter Property="Padding" Value="10,8"/>
+    </Style>
+
+    <!-- ===== 输入与表格 ===== -->
+    <Style Selector="TextBox">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="7,5"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+    </Style>
+    <Style Selector="TextBox:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrandBrush}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="7,5"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+    </Style>
+    <!-- 可搜索下拉按钮与 ComboBox 视觉对齐：无样式时 Fluent 默认灰底会被误认为禁用态 -->
+    <Style Selector="DropDownButton">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="7,5"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="DropDownButton:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BrandBrush}"/>
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+    </Style>
+    <!-- 选项卡片式复选：占满整行/整格，勾选后成功色高亮，延续扁平字段集风格 -->
+    <Style Selector="CheckBox.option">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="CheckBox.option:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorderBrush}"/>
+    </Style>
+    <Style Selector="CheckBox.option:checked">
+      <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+    </Style>
+    <Style Selector="DataGrid">
+      <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+      <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+  </Application.Styles>
+</Application>

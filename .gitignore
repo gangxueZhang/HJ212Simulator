@@ -1,0 +1,56 @@
+# ===== .NET / MSBuild =====
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Ll]og/
+[Ll]ogs/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.user
+*.suo
+*.userprefs
+*.binlog
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+[Oo]bj/
+*.nuget.props
+*.nuget.targets
+*.csproj.nuget.dgspec.json
+*.csproj.nuget.g.props
+*.csproj.nuget.g.targets
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+# ===== 发布产物 =====
+publish/
+installer/
+*.deb
+*.dmg
+*.msi
+*.AppImage
+
+# ===== 运行时数据 / 日志 =====
+logs/
+settings.json
+*.log
+shutdown-trace.log
+
+# ===== WorkBuddy 本地工具链（SDK / NuGet 缓存 / 临时脚本）=====
+.workbuddy/
+
+# ===== 国标 PDF（体积大且可从官网重新获取，不入库）=====
+docs/*.pdf
+
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini

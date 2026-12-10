@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>HJ212Simulator</AssemblyName>
+    <RootNamespace>HJ212.Bootstrapper</RootNamespace>
+  </PropertyGroup>
+  <!-- 单文件发布必须把 SkiaSharp/Avalonia 的原生库打进 bundle，否则启动报 DllNotFoundException -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HJ212.Presentation.Avalonia/HJ212.Presentation.Avalonia.csproj" />
+    <ProjectReference Include="../HJ212.Application/HJ212.Application.csproj" />
+  </ItemGroup>
+</Project>

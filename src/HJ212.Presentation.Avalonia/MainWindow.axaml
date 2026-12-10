@@ -1,0 +1,706 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HJ212.Presentation.Avalonia.ViewModels"
+        x:Class="HJ212.Presentation.Avalonia.MainWindow"
+        Title="HJ 212—2025 现场机模拟器 · 协议调试工具" Width="1380" Height="880"
+        MinWidth="1100" MinHeight="700" Background="{DynamicResource CanvasBrush}">
+  <Window.Resources>
+    <!-- 系统/命令下拉项：整行底色=组合可用性；左侧色块=自身有点位能力；右侧固定宽度标记 -->
+    <DataTemplate x:Key="AvailabilityOptionTemplate" DataType="vm:ComboBoxOptionRow">
+      <Grid Margin="0,1">
+        <!-- 整行底色：铺满整个下拉项，不再只在标记文字下 -->
+        <Border CornerRadius="3" Background="{DynamicResource SuccessSoftBrush}" IsVisible="{Binding IsAvailable}"/>
+        <Border CornerRadius="3" Background="{DynamicResource DangerSoftBrush}" IsVisible="{Binding IsCommandFixedCp}"/>
+        <Border CornerRadius="3" Background="{DynamicResource SurfaceSubtleBrush}" IsVisible="{Binding IsSystemNoPoints}"/>
+        <!-- 内容行：色块 + 名称 + 固定宽度标记 -->
+        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center" Margin="6,2">
+          <!-- 色块：淡绿=自身定义了点位编码/允许插点位；空心=自身无点位能力 -->
+          <Border Grid.Column="0" Width="10" Height="10" CornerRadius="2" Margin="0,0,8,0"
+                  Background="{DynamicResource SuccessSoftBrush}"
+                  BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1"
+                  IsVisible="{Binding HasOwnPoints}"
+                  ToolTip.Tip="自身定义了监测点位编码 / 允许插入点位"/>
+          <Border Grid.Column="0" Width="10" Height="10" CornerRadius="2" Margin="0,0,8,0"
+                  Background="Transparent"
+                  BorderBrush="{DynamicResource LineStrongBrush}" BorderThickness="1"
+                  IsVisible="{Binding !HasOwnPoints}"
+                  ToolTip.Tip="自身未定义监测点位编码 / 不允许插入点位"/>
+          <TextBlock Grid.Column="1" Text="{Binding Text}" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"/>
+          <!-- 标记：固定宽度，三种状态文字居中，不再因文字长短引起排版跳动 -->
+          <Border Grid.Column="2" Width="72" Margin="8,0,0,0" VerticalAlignment="Center">
+            <Grid>
+              <TextBlock Text="{Binding MarkText}" Foreground="{DynamicResource BannerInkBrush}"
+                         FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{Binding IsAvailable}"/>
+              <TextBlock Text="{Binding MarkText}" Foreground="{DynamicResource DangerBrush}"
+                         FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{Binding IsCommandFixedCp}"/>
+              <TextBlock Text="{Binding MarkText}" Foreground="{DynamicResource InkMutedBrush}"
+                         FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{Binding IsSystemNoPoints}"/>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+    </DataTemplate>
+  </Window.Resources>
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- 顶部横幅：薄荷绿底 + 绿色粗体标题（用户偏好的简洁风格） -->
+    <Border Grid.Row="0" Classes="banner" Margin="10,8,10,0">
+      <Grid ColumnDefinitions="*,Auto" >
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="现场机模拟端（数据采集与定时上报终端）" FontSize="15"
+                     Foreground="{DynamicResource BannerInkBrush}" FontWeight="Bold"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <!-- 主题切换：跟随系统 / 浅色 / 深色。选中即生效，并随其它配置写入 settings.json -->
+          <DropDownButton x:Name="ThemePickerButton" Classes="ghost" MinWidth="112"
+                          Content="{Binding ThemeModeLabel}"
+                          ToolTip.Tip="切换界面主题：跟随系统 / 浅色 / 深色">
+            <DropDownButton.Flyout>
+              <Flyout Opening="OnThemeFlyoutOpening" Placement="Bottom">
+                <ListBox x:Name="ThemeListBox" ItemsSource="{Binding ThemeOptions}"
+                         SelectedIndex="{Binding ThemeModeIndex, Mode=OneWay}"
+                         SelectionChanged="OnThemeListSelectionChanged" MinWidth="126">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}"/>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Flyout>
+            </DropDownButton.Flyout>
+          </DropDownButton>
+          <Button Content="编解码字典" Click="OnOpenDictionaryClick" Classes="ghost"
+                  ToolTip.Tip="打开独立窗口，查阅 HJ 212—2025 完整字段/命令/监测参数编码字典"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- 主体：左侧配置（随页签切换）+ 右侧固定预览/日志 -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" Margin="10,8,10,4">
+
+      <!-- 左侧：TabControl 承载配置页 -->
+      <TabControl Grid.Column="0" Margin="0,0,0,0" Background="Transparent">
+        <TabControl.Styles>
+          <Style Selector="TabControl > Border">
+            <Setter Property="Padding" Value="0"/>
+          </Style>
+        </TabControl.Styles>
+
+        <!-- 页 1：网络与定时 -->
+        <TabItem Header="网络与定时">
+          <ScrollViewer>
+            <StackPanel Spacing="10" Margin="0,8,0,0">
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="网络通信配置" Classes="legend"/>
+                  <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="通信角色" Classes="label"/>
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="现场机（数采仪 / 客户端）" Classes="label" Foreground="{DynamicResource InkBrush}"/>
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="通信网络" Classes="label"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="TCP / IP（HJ 212 传输层）" Classes="label" Foreground="{DynamicResource InkBrush}"/>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="TCP 模式" Classes="label"/>
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ModeOptions}"
+                              SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="目标主机" Classes="label"/>
+                    <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto">
+                      <TextBox Grid.Column="0" Text="{Binding Host, Mode=TwoWay}"
+                               Watermark="填写 IP，或点右侧按钮选本机网卡地址" HorizontalAlignment="Stretch"/>
+                      <DropDownButton x:Name="HostPickerButton" Grid.Column="1" Margin="6,0,0,0"
+                                      ToolTip.Tip="选择本机网卡 IPv4（本机自测用）" VerticalAlignment="Stretch">
+                        <DropDownButton.Flyout>
+                          <Flyout Opening="OnHostFlyoutOpening" Placement="Bottom">
+                            <StackPanel MinWidth="230" MaxHeight="300">
+                              <TextBlock Text="本机网卡 IPv4（点击填入目标主机）" Classes="hint" Margin="2,0,0,6"/>
+                              <ListBox x:Name="HostListBox" ItemsSource="{Binding LocalIpAddresses}"
+                                       SelectionChanged="OnHostListSelectionChanged">
+                                <ListBox.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                  </DataTemplate>
+                                </ListBox.ItemTemplate>
+                              </ListBox>
+                            </StackPanel>
+                          </Flyout>
+                        </DropDownButton.Flyout>
+                      </DropDownButton>
+                    </Grid>
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="端口" Classes="label"/>
+                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Port}" HorizontalAlignment="Stretch"/>
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="超时与重发" Classes="label"/>
+                    <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,*">
+                      <TextBlock Grid.Column="0" Text="超时(s)" Classes="label" Margin="0,0,6,0"/>
+                      <TextBox Grid.Column="1" Text="{Binding TimeoutSeconds}" HorizontalAlignment="Stretch"/>
+                      <TextBlock Grid.Column="2" Text="重发(次)" Classes="label" Margin="10,0,6,0"/>
+                      <TextBox Grid.Column="3" Text="{Binding RetryCount}" HorizontalAlignment="Stretch"/>
+                    </Grid>
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="通信编码" Classes="label"/>
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="UTF-8（默认）" Classes="label"/>
+                    <TextBlock Grid.Row="7" Grid.Column="0" Text="自动应答" Classes="label"/>
+                    <CheckBox Grid.Row="7" Grid.Column="1" Content="收到请求自动应答"
+                              IsChecked="{Binding DataUploadNeedAck}"/>
+                    <TextBlock Grid.Row="8" Grid.Column="0" Text="当前状态" Classes="label"/>
+                    <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding ConnectionStateText}" Classes="label"
+                               Foreground="{DynamicResource InkBrush}"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,*" Margin="0,6,0,0">
+                    <Button Grid.Column="0" Content="启动连接 / 监听" Command="{Binding ConnectCommand}"
+                            Classes="green" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Margin="0,0,4,0"/>
+                    <Button Grid.Column="1" Content="断开连接 / 关闭" Command="{Binding DisconnectCommand}"
+                            Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Margin="4,0,0,0"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="现场机定时循环推送" Classes="legend"/>
+
+                  <!-- 定时操作：标签与两个按钮同一行 -->
+                  <Grid ColumnDefinitions="88,*,*">
+                    <TextBlock Grid.Column="0" Text="定时操作" Classes="label"/>
+                    <Button Grid.Column="1" Content="开始定时发送" Command="{Binding StartReportCommand}"
+                            Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Margin="0,0,4,0" ToolTip.Tip="手动开启后按间隔推送数据"/>
+                    <Button Grid.Column="2" Content="停止定时发送" Command="{Binding StopReportCommand}"
+                            Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Margin="4,0,0,0" ToolTip.Tip="停止后不再推送数据"/>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="推送间隔(秒)" Classes="label"/>
+                    <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding ReportSeconds}"
+                                   Minimum="1" Maximum="3600" Increment="1" FormatString="0"
+                                   HorizontalAlignment="Stretch" ToolTip.Tip="两次推送之间的间隔秒数"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="推送次数" Classes="label"/>
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ReportCount}"
+                                   Minimum="0" Maximum="100000" Increment="1" FormatString="0"
+                                   HorizontalAlignment="Stretch" ToolTip.Tip="0 表示持续推送"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="自动心跳" Classes="label"/>
+                    <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,Auto,*">
+                      <CheckBox Grid.Column="0" Content="启用" IsChecked="{Binding AutoHeartbeat}"
+                                IsEnabled="{Binding IsHeartbeatSupported}" Margin="0,0,8,0"/>
+                      <TextBlock Grid.Column="1" Text="周期(秒)" Classes="label" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <TextBox Grid.Column="2" Text="{Binding HeartbeatSeconds}"
+                               IsEnabled="{Binding IsHeartbeatSupported}" HorizontalAlignment="Stretch"/>
+                    </Grid>
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="协议联动" Classes="label"/>
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding HeartbeatStatusText}"
+                               Classes="hint" Margin="0,2,0,0" TextWrapping="Wrap"/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="初始化握手" Classes="label"/>
+                    <CheckBox Grid.Row="4" Grid.Column="1" Content="{Binding HandshakeStatusText}"
+                              IsChecked="{Binding EnableHandshake}" IsEnabled="{Binding IsHandshakeSupported}"/>
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="定时状态" Classes="label"/>
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ReportStatusText}"
+                               Classes="label" Foreground="{DynamicResource InkBrush}"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- 页 2：报文参数构造（按任务分组折叠，降低滚动负担） -->
+        <TabItem Header="报文参数构造">
+          <ScrollViewer>
+            <StackPanel Spacing="10" Margin="0,8,0,0">
+
+              <!-- 组 1：报文头参数（默认展开，最高频） -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="① 报文头参数" Classes="section"/>
+                  <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="QN 编号" Classes="label"
+                               VerticalAlignment="Center"/>
+                    <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto">
+                      <TextBox Grid.Column="0" Text="{Binding ManualQn}"/>
+                      <Button Grid.Column="1" Content="生成 QN" Command="{Binding NewQnCommand}"
+                              Classes="secondary" Margin="6,0,0,0"/>
+                    </Grid>
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="系统 ST" Classes="label"
+                               VerticalAlignment="Center"/>
+                    <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding StOptions}"
+                              SelectedItem="{Binding SelectedStRow, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                              ItemTemplate="{StaticResource AvailabilityOptionTemplate}"
+                              ToolTip.Tip="淡绿色块=该系统附录 B 定义了监测点位；右侧标记=当前命令下能否插点位"/>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="命令 CN" Classes="label"
+                               VerticalAlignment="Center"/>
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CommandOptions}"
+                              SelectedItem="{Binding SelectedCommandRow, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                              ItemTemplate="{StaticResource AvailabilityOptionTemplate}"
+                              ToolTip.Tip="淡绿色块=该命令允许插入监测点位；右侧标记=当前系统下能否插点位"/>
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="密码 PW" Classes="label"
+                               VerticalAlignment="Center"/>
+                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Pw}"/>
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="设备 MN" Classes="label"
+                               VerticalAlignment="Center"/>
+                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Mn}"/>
+                  </Grid>
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="选择命令后自动套用附录 C 标准 CP" Classes="hint"/>
+                    <TextBlock Text="{Binding ManualCommandDescription}" Classes="hint"/>
+                  </StackPanel>
+                  <Border Background="{DynamicResource BrandSoftBrush}" CornerRadius="6" Padding="8,6">
+                    <TextBlock Text="方向：现场机 → 上位机（本模拟器仅实现现场机角色）"
+                               FontSize="11" Foreground="{DynamicResource BrandBrush}" TextWrapping="Wrap"/>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- 组 2：数据区 CP 与点位（默认展开） -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="② 数据区 CP 与字段插入" Classes="section"/>
+                  <TextBlock Text="数据区 CP（不含 CP=&amp;&amp; 与 &amp;&amp;）" Classes="label"/>
+                  <TextBox Text="{Binding ManualCp}" AcceptsReturn="True" Height="84"
+                           TextWrapping="Wrap" FontFamily="Consolas"
+                           IsReadOnly="{Binding IsCpLocked}"/>
+                  <TextBlock Text="{Binding CpEditHint}" Classes="hint"
+                             Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                             IsVisible="{Binding IsCpLocked}"/>
+                  <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="6" Padding="10,8"
+                          IsEnabled="{Binding !IsCpLocked}">
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="插入监测点位 PolId（a/w/d 开头 · 写入数据区 CP）"
+                                 Classes="label" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <DropDownButton Grid.Column="0" x:Name="PointPickerButton" HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" Padding="7,5">
+                          <DropDownButton.Content>
+                            <Panel>
+                              <TextBlock Text="{Binding SelectedPointDisplay}" TextTrimming="CharacterEllipsis"
+                                         IsVisible="{Binding HasSelectedPoint}" Foreground="{DynamicResource InkBrush}"/>
+                              <TextBlock Text="点击选择监测点位（可搜索）" TextTrimming="CharacterEllipsis"
+                                         IsVisible="{Binding !HasSelectedPoint}" Foreground="{DynamicResource InkMutedBrush}"/>
+                            </Panel>
+                          </DropDownButton.Content>
+                          <DropDownButton.Flyout>
+                            <Flyout Placement="Bottom" Opening="OnPointFlyoutOpening">
+                              <StackPanel Width="380" Spacing="6">
+                                <TextBox x:Name="PointSearchBox" Watermark="输入编码 / 名称过滤点位"
+                                         Text="{Binding PointSearch, Mode=TwoWay}"/>
+                                <ListBox x:Name="PointListBox" MaxHeight="280"
+                                         ItemsSource="{Binding FilteredMonitoringPoints}"
+                                         SelectedItem="{Binding SelectedPointRow, Mode=TwoWay}"
+                                         SelectionChanged="OnPointListSelectionChanged">
+                                  <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                      <TextBlock Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                  </ListBox.ItemTemplate>
+                                </ListBox>
+                              </StackPanel>
+                            </Flyout>
+                          </DropDownButton.Flyout>
+                        </DropDownButton>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0">
+                          <Button Content="插入点位" Command="{Binding InsertFactorCommand}" Classes="secondary"/>
+                          <Button Content="移除点位" Command="{Binding RemovePointCommand}" Classes="ghost"/>
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                  <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="6" Padding="10,8"
+                          IsEnabled="{Binding !IsCpLocked}">
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="插入现场端信息字段 InfoId（i 开头 · 仅插入当前 CP，不参与定时上报）"
+                                 Classes="label" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <DropDownButton Grid.Column="0" x:Name="InfoPickerButton" HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" Padding="7,5">
+                          <DropDownButton.Content>
+                            <Panel>
+                              <TextBlock Text="{Binding SelectedInfoDisplay}" TextTrimming="CharacterEllipsis"
+                                         IsVisible="{Binding HasSelectedInfo}" Foreground="{DynamicResource InkBrush}"/>
+                              <TextBlock Text="点击选择现场端信息字段（可搜索）" TextTrimming="CharacterEllipsis"
+                                         IsVisible="{Binding !HasSelectedInfo}" Foreground="{DynamicResource InkMutedBrush}"/>
+                            </Panel>
+                          </DropDownButton.Content>
+                          <DropDownButton.Flyout>
+                            <Flyout Placement="Bottom" Opening="OnInfoFlyoutOpening">
+                              <StackPanel Width="380" Spacing="6">
+                                <TextBox x:Name="InfoSearchBox" Watermark="输入编码 / 名称过滤字段"
+                                         Text="{Binding InfoSearch, Mode=TwoWay}"/>
+                                <ListBox x:Name="InfoListBox" MaxHeight="280"
+                                         ItemsSource="{Binding FilteredInfoFields}"
+                                         SelectionChanged="OnInfoListSelectionChanged">
+                                  <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                      <TextBlock Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                  </ListBox.ItemTemplate>
+                                </ListBox>
+                              </StackPanel>
+                            </Flyout>
+                          </DropDownButton.Flyout>
+                        </DropDownButton>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="6,0,0,0">
+                          <Button Content="插入字段" Command="{Binding InsertInfoCommand}" Classes="secondary"/>
+                          <Button Content="移除字段" Command="{Binding RemoveInfoCommand}" Classes="ghost"/>
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                  <TextBlock Text="{Binding MonitoringPointTip}" Classes="hint"/>
+                  <CheckBox Content="发送时自动刷新时间戳（QN / DataTime）" IsChecked="{Binding AutoRefreshQn}"/>
+                </StackPanel>
+              </Border>
+
+              <!-- 组 3：Flag 选项（低频单条报文位，默认折叠） -->
+              <Expander Header="③ Flag 选项（高级，点击展开）" IsExpanded="False">
+                <Border Classes="card" Margin="0,6,0,0" Padding="10,8">
+                  <Grid ColumnDefinitions="*,*" Margin="0,2,0,0">
+                    <CheckBox Grid.Column="0" Classes="option" Content="需要应答(D=1)" IsChecked="{Binding ManualNeedReply}" Margin="0,0,6,0"/>
+                    <CheckBox Grid.Column="1" Classes="option" Content="补传标记(R=1)" IsChecked="{Binding ManualReupload}" Margin="6,0,0,0"/>
+                  </Grid>
+                </Border>
+              </Expander>
+
+              <!-- 组 4：协议与加密策略（全局策略，与报文构造及预览同屏） -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="④ 协议与加密策略（全局生效）" Classes="section"/>
+                  <TextBlock Text="标准版本" Classes="label"/>
+                  <ComboBox ItemsSource="{Binding StandardOptions}" SelectedIndex="{Binding StandardIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                  <TextBlock Text="{Binding VersionHint}" Classes="hint"/>
+                  <Border Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="6" Padding="10,8">
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="SM4 数据加密" Classes="label" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
+                      <TextBox Text="{Binding Key}" IsEnabled="{Binding IsEncryptionSupported}"
+                               Watermark="16 字符密钥（明文显示）" HorizontalAlignment="Stretch"/>
+                      <TextBlock Text="{Binding KeyValidationText}" IsVisible="{Binding IsKeyValid}"
+                                 Classes="label" Foreground="{DynamicResource SuccessBrush}"/>
+                      <TextBlock Text="{Binding KeyValidationText}" IsVisible="{Binding !IsKeyValid}"
+                                 Classes="label" Foreground="{DynamicResource DangerBrush}"/>
+                      <TextBlock Text="仅 2025 版支持；老版本下自动禁用" Classes="hint"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="6" Padding="10,8">
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="加密/分包策略" Classes="label" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
+                      <Grid ColumnDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,2">
+                        <CheckBox Grid.Column="0" Content="启用 SM4 加密" IsChecked="{Binding EnableSm4}"
+                                  IsEnabled="{Binding IsEncryptionSupported}" Margin="0,0,14,0"/>
+                        <CheckBox Grid.Column="1" Content="超长自动分包" IsChecked="{Binding EnableAutoFragment}"
+                                  Margin="0,0,14,0"/>
+                        <TextBlock Grid.Column="2" Text="最大字节" Classes="label"
+                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox Grid.Column="3" Text="{Binding MaxFragmentBytes}" HorizontalAlignment="Stretch"/>
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto,*">
+                        <CheckBox Grid.Column="0" Content="手工分包标记(A=1)" IsChecked="{Binding ManualFragment}"
+                                  Margin="0,0,14,0"/>
+                        <TextBlock Grid.Column="1" Text="总包数" Classes="label"
+                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox Grid.Column="2" Text="{Binding ManualPnum}" HorizontalAlignment="Stretch"/>
+                        <TextBlock Grid.Column="3" Text="包号" Classes="label"
+                                   VerticalAlignment="Center" Margin="8,0,6,0"/>
+                        <TextBox Grid.Column="4" Text="{Binding ManualPno}" HorizontalAlignment="Stretch"/>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- 组 5：现场机应答 CP 模板（响应上位机 3018/3019/3020 查询，默认折叠） -->
+              <Expander Header="⑤ 现场机应答 CP 模板（3018/3019/3020，点击展开）" IsExpanded="False">
+                <Border Classes="card" Margin="0,6,0,0" Padding="10,8">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="hint" TextWrapping="Wrap">
+                      上位机查询 3018/3019/3020 时，现场机回同名 CN，数据区按下列模板生成。
+                      {PolId} 优先取请求 CP 的 PolId，请求未带时使用 {PolId:默认值}；{Now14} 为当前时间。修改即时生效。
+                    </TextBlock>
+                    <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="3018 出样时长" Classes="label"
+                                 VerticalAlignment="Center"/>
+                      <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ResponseCp3018}"
+                               FontFamily="Consolas"/>
+                      <TextBlock Grid.Row="1" Grid.Column="0" Text="3019 设备 SN" Classes="label"
+                                 VerticalAlignment="Center"/>
+                      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ResponseCp3019}"
+                               FontFamily="Consolas"/>
+                      <TextBlock Grid.Row="2" Grid.Column="0" Text="3020 现场机信息" Classes="label"
+                                 VerticalAlignment="Center"/>
+                      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ResponseCp3020}"
+                               FontFamily="Consolas"/>
+                    </Grid>
+                    <TextBlock Text="留空或渲染结果为空时自动回退到标准示例值，避免生成非法 CP。" Classes="hint"/>
+                  </StackPanel>
+                </Border>
+              </Expander>
+
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- 页 3：故障注入 -->
+        <TabItem Header="故障注入">
+          <ScrollViewer>
+            <Border Classes="card" Margin="0,8,0,0">
+              <StackPanel Spacing="10">
+                <Border Classes="tip">
+                  <TextBlock Text="故障注入用于验证采集器的容错与重传行为" Foreground="{DynamicResource SuccessBrush}"
+                             FontSize="12" TextWrapping="Wrap"/>
+                </Border>
+                <TextBlock Text="报文级故障" Classes="section"/>
+                <ComboBox ItemsSource="{Binding FaultOptions}" SelectedIndex="{Binding FaultIndex, Mode=TwoWay}"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="触发概率 %" Classes="label"/>
+                  <TextBox Width="80" Text="{Binding FaultProbability}"/>
+                </StackPanel>
+                <TextBlock Text="可选：CRC 错误、长度偏大/偏小、字段错误（默认改 MN）、半包断流、重复帧。"
+                           Classes="hint" TextWrapping="Wrap"/>
+                <TextBlock Text="时序级故障" Classes="section" Margin="0,10,0,0"/>
+                <CheckBox Content="故意不应答（9011/9012）" IsChecked="{Binding SuppressAck}"/>
+                <CheckBox Content="丢弃数据报文" IsChecked="{Binding DropData}"/>
+                <TextBlock Text="注入的报文会在收发日志卡片显示橙色「注入故障」标记，CRC 错误另标红色「CRC 校验失败」，便于逐条对照。"
+                           Classes="hint" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- 页 4：报文解析 -->
+        <TabItem Header="报文解析">
+          <ScrollViewer>
+            <Border Classes="card" Margin="0,8,0,0">
+              <StackPanel Spacing="10">
+                <Border Classes="tip">
+                  <TextBlock Text="HJ212 报文解析工具：粘贴原始报文，自动校验 CRC、解密 SM4 并分解中文字段。"
+                             Foreground="{DynamicResource SuccessBrush}" FontSize="12" TextWrapping="Wrap"/>
+                </Border>
+                <TextBlock Text="原始报文（可含 ## 包头与 \r\n）" Classes="label"/>
+                <TextBox Text="{Binding ParseInput}" AcceptsReturn="True" Height="110"
+                         TextWrapping="Wrap" FontFamily="Consolas"/>
+                <Button Content="解析报文" Command="{Binding ParseCommand}" Classes="primary" Width="110"/>
+                <Grid Margin="0,6,0,0">
+                  <TextBlock Text="解析结果" Classes="section"/>
+                  <Button Content="复制结果" Command="{Binding CopyParseResultCommand}" Classes="ghost"
+                          HorizontalAlignment="Right" Padding="8,3" FontSize="11"
+                          ToolTip.Tip="复制解析结果纯文本到剪贴板"/>
+                </Grid>
+                <!-- 解析失败/输入提示：警示色 -->
+                <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBorderBrush}" BorderThickness="1"
+                        CornerRadius="4" Padding="10,8" IsVisible="{Binding HasParseError}">
+                  <SelectableTextBlock Text="{Binding ParseErrorText}" FontSize="12"
+                                       Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
+                </Border>
+                <!-- 解析成功：与通信收发日志同款彩色结构化渲染 -->
+                <Border Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource LineStrongBrush}" BorderThickness="1"
+                        CornerRadius="4" Padding="10,8" IsVisible="{Binding HasParseResult}"
+                        MinHeight="340">
+                  <StackPanel Spacing="6">
+                    <!-- 业务解析 -->
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="业务解析：" FontSize="12" Foreground="{DynamicResource InkMutedBrush}" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding ParseResultView.BusinessTitle}" FontSize="12"
+                                 Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding ParseResultView.BusinessDetail}" FontSize="11"
+                                 Foreground="{DynamicResource InkMutedBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <!-- 协议头元数据 -->
+                    <TextBlock Text="【协议头元数据】" FontSize="11" Foreground="{DynamicResource InkSecondaryBrush}" FontWeight="SemiBold"/>
+                    <ItemsControl ItemsSource="{Binding ParseResultView.HeaderFields}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock FontSize="12" TextWrapping="Wrap" LineHeight="{StaticResource LineHeightBody}">
+                            <Run Text="• " Foreground="{DynamicResource InkMutedBrush}"/>
+                            <Run Text="{Binding Name}" Foreground="{DynamicResource InkBrush}"/>
+                            <Run Text="：" Foreground="{DynamicResource InkBrush}"/>
+                            <Run Text="{Binding Value}" Foreground="{DynamicResource BrandBrush}"/>
+                            <Run Text="{Binding NoteWithParens}" Foreground="{DynamicResource InkMutedBrush}"/>
+                          </TextBlock>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- 数据段拆解（CP） -->
+                    <TextBlock Text="【数据段拆解（CP）】" FontSize="11" Foreground="{DynamicResource InkSecondaryBrush}"
+                               FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <ItemsControl ItemsSource="{Binding ParseResultView.CpFields}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock FontSize="12" TextWrapping="Wrap" LineHeight="{StaticResource LineHeightBody}">
+                            <Run Text="• " Foreground="{DynamicResource InkMutedBrush}"/>
+                            <Run Text="{Binding Name}" Foreground="{DynamicResource InkBrush}"/>
+                            <Run Text=" = " Foreground="{DynamicResource InkMutedBrush}"/>
+                            <Run Text="{Binding Value}" Foreground="{DynamicResource BrandBrush}"/>
+                            <Run Text="{Binding NoteWithParens}" Foreground="{DynamicResource InkMutedBrush}"/>
+                          </TextBlock>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- CRC 校验 -->
+                    <TextBlock FontSize="12" Margin="0,2,0,0">
+                      <Run Text="CRC 校验：" Foreground="{DynamicResource InkBrush}"/>
+                      <Run Text="{Binding ParseCrcHex}" Foreground="{DynamicResource BrandBrush}"/>
+                      <Run Text="（通过）" Foreground="{DynamicResource InkMutedBrush}"/>
+                    </TextBlock>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+
+      <!-- 可拖动分隔条：调整配置区与报文预览区宽度 -->
+      <GridSplitter Grid.Column="1" Width="6" ResizeDirection="Columns"
+                    Background="{DynamicResource LineStrongBrush}" Margin="2,0"/>
+
+      <!-- 右侧：报文预览 + 收发日志（固定） -->
+      <Grid Grid.Column="2" RowDefinitions="258,*">
+        <Border Grid.Row="0" Classes="card" Margin="0,0,0,8">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Grid.Column="0" Text="报文预览 (HJ212)" Classes="h1" VerticalAlignment="Center"/>
+              <CheckBox Grid.Column="1" Content="允许手动编辑报文" IsChecked="{Binding AllowManualEdit}"
+                        VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Button Grid.Column="2" Content="发送报文" Command="{Binding SendCommand}"
+                      Classes="primary" Width="104"/>
+            </Grid>
+            <TextBlock Grid.Row="1" Text="完整线路帧（##长度 + 数据段 + CRC + \r\n）"
+                       Classes="hint" Margin="0,2,0,6"/>
+            <TextBox Grid.Row="2" Text="{Binding PreviewFrame}" IsReadOnly="{Binding !AllowManualEdit}"
+                     AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"
+                     Background="{DynamicResource SurfaceSubtleBrush}" VerticalAlignment="Stretch"/>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Classes="card">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <TextBlock Grid.Row="0" Text="通信收发日志（带中文业务解析）" Classes="h1" Margin="0,0,0,6"/>
+            <!-- 工具栏：窄栏下自动换行；简洁模式只显示帧与业务解析 -->
+            <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+              <TextBox Width="180" Text="{Binding LogFilter}" Watermark="过滤关键字（即时生效）" Margin="0,0,8,0"/>
+              <CheckBox Content="简洁模式" IsChecked="{Binding SimpleLogView}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <CheckBox Content="自动滚动" IsChecked="{Binding AutoScrollLog}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <Button Content="清空日志" Command="{Binding ClearLogCommand}" Classes="danger" Margin="0,0,8,0"/>
+              <Button Content="导出到目录" Command="{Binding ExportLogCommand}" Classes="ghost" Margin="0,0,8,0" ToolTip.Tip="选择目录并导出当前日志"/>
+              <Button Content="复制日志" Command="{Binding CopyLogCommand}" Classes="ghost" Margin="0,0,8,0" ToolTip.Tip="复制当前日志到系统剪贴板"/>
+              <Button Content="诊断日志" Click="OnOpenDiagnosticLogClick" Classes="ghost" Margin="0,0,8,0" ToolTip.Tip="查看程序运行状态、连接过程与异常堆栈（logs/hj212-diagnostic-*.log）"/>
+            </WrapPanel>
+            <!-- 卡片式日志：左时间/方向，右完整帧 + 业务解析 + 协议头元数据 + CP 拆解；帧可用鼠标选中复制 -->
+            <ScrollViewer Grid.Row="2" Name="LogScrollViewer" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Padding="2,2,8,2" Background="{DynamicResource SurfaceSubtleBrush}">
+              <ItemsControl ItemsSource="{Binding LogCards}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="10,8" Margin="0,0,2,8">
+                      <Grid ColumnDefinitions="126,1,*">
+                        <!-- 左侧：时间 / 方向 -->
+                        <StackPanel Grid.Column="0" VerticalAlignment="Top" Spacing="2" Margin="0,2,10,0">
+                          <TextBlock Text="{Binding TimeText}" FontSize="12" Foreground="{DynamicResource InkBrush}"/>
+                          <TextBlock Text="{Binding DirectionText}" FontSize="12" Foreground="{DynamicResource DirectionBrush}"/>
+                          <Button Content="复制本条" Command="{Binding CopyCommand}"
+                                  CommandParameter="{Binding}" Classes="ghost" FontSize="11" Padding="6,3" Margin="0,4,0,0"
+                                  ToolTip.Tip="复制本条完整结构化文本"/>
+                        </StackPanel>
+                        <!-- 时间列与内容列之间的竖向分隔线 -->
+                        <Rectangle Grid.Column="1" Fill="{DynamicResource LineBrush}" Margin="0,2,8,2" Width="1"/>
+                        <!-- 右侧：结构化内容 -->
+                        <StackPanel Grid.Column="2" Spacing="5">
+                          <SelectableTextBlock Text="{Binding FrameText}" FontFamily="Consolas" FontSize="12"
+                                               Foreground="{DynamicResource FrameInkBrush}" TextWrapping="Wrap" LineHeight="{StaticResource LineHeightBody}"/>
+                          <!-- 故障注入 / CRC 失败状态徽标：与故障注入页的开关逐条对照 -->
+                          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasBadge}">
+                            <Border Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1"
+                                    CornerRadius="3" Padding="6,2" IsVisible="{Binding HasInjection}">
+                              <TextBlock Text="{Binding InjectionText}" FontSize="11"
+                                         Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold"/>
+                            </Border>
+                            <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBorderBrush}" BorderThickness="1"
+                                    CornerRadius="3" Padding="6,2" IsVisible="{Binding ShowCrcFailure}">
+                              <TextBlock Text="CRC 校验失败" FontSize="11"
+                                         Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold"/>
+                            </Border>
+                          </StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="业务解析：" FontSize="12" Foreground="{DynamicResource InkMutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding BusinessTitle}" FontSize="12" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding BusinessDetail}" FontSize="11" Foreground="{DynamicResource InkMutedBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                          </StackPanel>
+                          <!-- 详细模式：协议头元数据 + CP 数据段拆解；简洁模式由 IsVisible 取反绑定隐藏 -->
+                          <Border Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource LineStrongBrush}" BorderThickness="1"
+                                  CornerRadius="4" Padding="8,6" IsVisible="{Binding ShowDetails}">
+                            <StackPanel Spacing="4">
+                              <TextBlock Text="【协议头元数据】" FontSize="11" Foreground="{DynamicResource InkSecondaryBrush}" FontWeight="SemiBold"/>
+                              <ItemsControl ItemsSource="{Binding HeaderFields}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap">
+                                      <Run Text="• "/><Run Text="{Binding Name}"/><Run Text="："/>
+                                      <Run Text="{Binding Value}" Foreground="{DynamicResource BrandBrush}"/>
+                                      <Run Text="{Binding NoteWithParens}" Foreground="{DynamicResource InkMutedBrush}"/>
+                                    </TextBlock>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                              <TextBlock Text="【数据段拆解（CP）】" FontSize="11" Foreground="{DynamicResource InkSecondaryBrush}" FontWeight="SemiBold"
+                                         IsVisible="{Binding HasCp}" Margin="0,4,0,0"/>
+                              <ItemsControl ItemsSource="{Binding CpFields}" IsVisible="{Binding HasCp}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap">
+                                      <Run Text="• "/><Run Text="{Binding Name}"/><Run Text=" = "/>
+                                      <Run Text="{Binding Value}" Foreground="{DynamicResource BrandBrush}"/>
+                                      <Run Text="{Binding NoteWithParens}" Foreground="{DynamicResource InkMutedBrush}"/>
+                                    </TextBlock>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </Border>
+                          <!-- 解析失败诊断：失败阶段 / CRC 值对比 / 可能原因，仅错误条目显示 -->
+                          <Border Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1"
+                                  CornerRadius="4" Padding="8,6" IsVisible="{Binding HasDiagnostic}">
+                            <StackPanel Spacing="3">
+                              <TextBlock Text="【失败诊断】" FontSize="11" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold"/>
+                              <ItemsControl ItemsSource="{Binding DiagnosticLines}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="11" Foreground="{DynamicResource InkSecondaryBrush}"
+                                               TextWrapping="Wrap" LineHeight="{StaticResource LineHeightHint}"/>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </Border>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- 底部状态栏 -->
+    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0"
+            Padding="14,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="22">
+          <TextBlock Text="{Binding Status, StringFormat=操作提示：{0}}" Classes="label"/>
+          <TextBlock Text="{Binding LocalEndPoint, StringFormat=本地 IP 与端口：{0}}" Classes="label"/>
+          <TextBlock Text="{Binding RemoteEndPoint, StringFormat=目标 / 中心端：{0}}" Classes="label"/>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="HJ 212—2025 · 现场机模拟 · 双网络角色 · SM4"
+                   FontSize="11" Foreground="{DynamicResource InkSecondaryBrush}" VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

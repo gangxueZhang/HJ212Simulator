@@ -1,0 +1,28 @@
+# 默认按文本处理，提交时统一为 LF，检出时按平台转换
+* text=auto
+
+# 源码与配置
+*.cs      text diff=csharp
+*.csproj  text
+*.sln     text
+*.props   text
+*.axaml   text
+*.json    text
+*.md      text
+*.iss     text
+*.yml     text
+*.yaml    text
+
+# Shell 脚本必须保持 LF，否则在 Linux/macOS 上无法执行
+*.sh      text eol=lf
+
+# 二进制资源不做换行转换
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.pdf     binary
+*.exe     binary
+*.dll     binary
+*.pdb     binary
