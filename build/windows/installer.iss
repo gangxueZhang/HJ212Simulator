@@ -1,4 +1,4 @@
-#define AppName "HJ 212 现场机模拟器"
+﻿#define AppName "HJ 212 现场机模拟器"
 #define AppVersion "1.0.0"
 #define AppPublisher "HJ212 Simulator"
 #define AppExe "HJ212Simulator.exe"
@@ -20,7 +20,7 @@ ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "其他快捷方式:"

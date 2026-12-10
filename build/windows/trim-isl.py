@@ -59,7 +59,7 @@ def trim(src: str, default_isl: str, dst: str) -> tuple:
 
     with open(dst, "w", encoding="utf-8", newline="\r\n") as f:
         f.writelines(kept)
-    return len(kept), len(removed)
+    return len(kept), removed
 
 
 def main() -> int:
@@ -68,7 +68,8 @@ def main() -> int:
         return 2
     src, default_isl, dst = sys.argv[1], sys.argv[2], sys.argv[3]
     kept, removed = trim(src, default_isl, dst)
-    print(f"保留 {kept} 行，移除 {len(removed)} 条不兼容消息：")    for k in removed:
+    print(f"保留 {kept} 行，移除 {removed} 条不兼容消息：")
+    for k in removed:
         print(f"  - {k}")
     return 0
 
