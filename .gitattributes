@@ -16,6 +16,9 @@
 # Shell 脚本必须保持 LF，否则在 Linux/macOS 上无法执行
 *.sh      text eol=lf
 
+# Python 脚本同理：CRLF 会导致 shebang 行无法被内核解析
+*.py      text eol=lf
+
 # 二进制资源不做换行转换
 *.png     binary
 *.jpg     binary
