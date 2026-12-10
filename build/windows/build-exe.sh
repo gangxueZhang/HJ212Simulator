@@ -7,6 +7,14 @@
 #   3) PATH 中的 ISCC
 #   4) 工作区内的便携版 .workbuddy/tools/inno-setup-*/
 set -euo pipefail
+# 只能在 Windows 环境（Git Bash / MSYS2 / Cygwin）构建 Windows 包。
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) ;;
+  *)
+    echo "错误：build-exe.sh 只能在 Windows 环境运行，不能在其他系统打包 Windows 部署包。" >&2
+    exit 1
+    ;;
+esac
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DOTNET="${DOTNET:-dotnet}"
 

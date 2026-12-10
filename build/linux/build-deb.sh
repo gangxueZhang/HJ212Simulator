@@ -1,6 +1,18 @@
 #!/usr/bin/env bash
-# 生成 Debian/Ubuntu .deb。可在 Windows 上安装 dpkg-deb 后运行，也可在 Linux 上原生运行。
+# 在 Debian/Ubuntu 等 Linux 环境生成 .deb 安装包。
 set -euo pipefail
+# dpkg-deb 与 Unix 权限位依赖 Linux，必须在对应 Linux 环境构建。
+case "$(uname -s)" in
+  Linux) ;;
+  *)
+    echo "错误：build-deb.sh 只能在 Linux（Debian/Ubuntu）环境运行，不能在其他系统打包 deb 包。" >&2
+    exit 1
+    ;;
+esac
+if ! command -v dpkg-deb >/dev/null 2>&1; then
+  echo "错误：缺少 dpkg-deb，请在 Debian/Ubuntu 环境安装后重试。" >&2
+  exit 1
+fi
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DOTNET="${DOTNET:-dotnet}"
 VERSION="${VERSION:-1.0.0}"
@@ -46,13 +58,7 @@ Exec=/usr/bin/hj212simulator
 Categories=Utility;
 EOF
 
-# 优先使用 dpkg-deb；缺失时（如 Windows）回退到等价的 Python 实现。
 DEB_OUT="$ROOT/publish/hj212simulator_${VERSION}_${ARCH}.deb"
-if command -v dpkg-deb >/dev/null 2>&1; then
-  dpkg-deb --build "$PKG" "$DEB_OUT"
-else
-  echo "未找到 dpkg-deb，改用 make-deb.py 生成。"
-  "$PYTHON" "$ROOT/build/linux/make-deb.py" "$PKG" "$DEB_OUT"
-fi
+dpkg-deb --build "$PKG" "$DEB_OUT"
 echo "安装包：$DEB_OUT"
 

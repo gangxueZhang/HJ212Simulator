@@ -10,9 +10,9 @@ macOS 的 .app 是目录而非单文件，结构为：
     │   └── Resources/      图标等资源
     └── （可选）Contents/_CodeSignature
 
-.hdiutil 只存在于 macOS，因此本脚本产出 .app + .zip：
-在 macOS 上可直接把 .app 拖入 Finder 使用，zip 可分发给其他机器；
-若需 .dmg，在 macOS 上执行 hdiutil create 即可。
+本脚本供 macOS 打包流程使用：在 macOS 上组装 .app，并额外产出 .zip
+便于传输；.dmg 由 build-dmg.sh 在 macOS 上调用 hdiutil 生成。
+不得在其他系统上运行本脚本生成 macOS 部署包。
 
 用法：
     python make-app.py <发布输出目录> <目标 .app 路径> [版本]
@@ -47,8 +47,7 @@ def _clear_dir(path: str) -> None:
 
 
 def _make_executable(path: str) -> None:
-    """设置可执行位。Windows 上 os.chmod 仅能切换只读属性，
-    因此真正的 Unix 权限在打包 zip 时通过 external_attr 写入。"""
+    """设置可执行位；zip 中同时通过 external_attr 保留该权限。"""
     try:
         st = os.stat(path)
         os.chmod(path, st.st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -123,7 +122,7 @@ def build_app(publish_dir: str, app_path: str, version: str) -> str:
 def make_zip(app_path: str, zip_path: str) -> None:
     """打包为 zip，并写入 Unix 权限位（external_attr）。
 
-    macOS 解压后依赖可执行位，用 Windows 的 zip 会丢失权限，
+    macOS 解压后依赖可执行位，部分 zip 工具会丢失权限，
     因此这里显式把 0755 写进 external_attr 的高 16 位。
     """
     os.makedirs(os.path.dirname(os.path.abspath(zip_path)), exist_ok=True)

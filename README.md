@@ -57,9 +57,31 @@ dotnet run --project src/HJ212.Bootstrapper/HJ212.Bootstrapper.csproj
 
 ### 打包与部署
 
-各操作系统的构建环境、打包命令、产物名称和部署方式，详见 **[打包与部署说明](docs/打包与部署说明.md)**。
+打包遵循平台原生原则：**Windows 包仅在 Windows 构建，macOS 包仅在 macOS 构建，deb 包仅在 Debian/Ubuntu 等对应 Linux 环境构建**。三个打包脚本均已加入操作系统硬校验，在其他系统会直接报错退出；不要由一个系统统一打包所有平台的部署包。
 
-> 打包遵循平台原生原则：Windows 包仅在 Windows 构建，macOS 包仅在 macOS 构建，deb 包仅在 Debian/Ubuntu 等对应 Linux 环境构建。
+**Windows（Windows x64，Git Bash）**
+
+```bash
+bash build/windows/build-exe.sh
+# 产物：publish/win-x64/HJ212Simulator.exe
+#       publish/installer/HJ212Simulator-setup-1.0.0.exe（安装 Inno Setup 6 后生成）
+```
+
+**macOS（默认 Apple Silicon；Intel Mac 将 RID 改为 osx-x64）**
+
+```bash
+VERSION=1.0.0 RID=osx-arm64 bash build/macos/build-dmg.sh
+# 产物：publish/HJ212Simulator-osx-arm64-1.0.0.dmg（另有 .app 与 .zip）
+```
+
+**Debian / Ubuntu（x86_64）**
+
+```bash
+VERSION=1.0.0 ARCH=amd64 RID=linux-x64 bash build/linux/build-deb.sh
+# 产物：publish/hj212simulator_1.0.0_amd64.deb
+```
+
+完整的构建环境要求、产物说明、产物路径和部署方式，详见 **[打包与部署说明](docs/打包与部署说明.md)**。
 
 ## 目录结构
 
